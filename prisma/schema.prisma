@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Food {
+  id            String      @id @default(cuid())
+  name          String
+  brand         String?
+  barcode       String?     @unique
+  caloriesPer100g Float
+  proteinPer100g  Float
+  carbsPer100g    Float
+  fatPer100g      Float
+  fiberPer100g    Float?
+  sugarPer100g    Float?
+  sodiumPer100g   Float?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  
+  mealItems     MealItem[]
+  recipeItems   RecipeItem[]
+
+  @@map("foods")
+}
+
+model Recipe {
+  id            String       @id @default(cuid())
+  name          String
+  instructions  String?
+  servings      Int          @default(1)
+  prepTimeMinutes Int?
+  cookTimeMinutes Int?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  
+  recipeItems   RecipeItem[]
+  mealItems     MealItem[]
+
+  @@map("recipes")
+}
+
+model RecipeItem {
+  id        String  @id @default(cuid())
+  recipeId  String
+  foodId    String
+  quantity  Float   // in grams
+  
+  recipe    Recipe  @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  food      Food    @relation(fields: [foodId], references: [id])
+
+  @@map("recipe_items")
+}
+
+model DailyMenu {
+  id        String     @id @default(cuid())
+  date      DateTime   @unique @db.Date
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  
+  mealItems MealItem[]
+
+  @@map("daily_menus")
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
+model MealItem {
+  id              String     @id @default(cuid())
+  dailyMenuId     String
+  mealType        MealType
+  
+  // Simple meal entry fields (meal-first approach)
+  itemName        String     // "Burger", "Fries", "Lemonade"
+  estimatedCalories Float?   // Optional rough calorie estimate
+  notes           String?    // Optional notes like "Large", "With cheese"
+  
+  // Optional detailed nutrition (for later enhancement)
+  foodId          String?
+  recipeId        String?
+  quantity        Float?     // in grams for food, serving size for recipe
+  
+  createdAt       DateTime   @default(now())
+  
+  dailyMenu       DailyMenu  @relation(fields: [dailyMenuId], references: [id], onDelete: Cascade)
+  food            Food?      @relation(fields: [foodId], references: [id])
+  recipe          Recipe?    @relation(fields: [recipeId], references: [id])
+
+  @@map("meal_items")
+}
